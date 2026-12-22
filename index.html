@@ -1,0 +1,554 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AlertaClima | Bogotá</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 25px;
+      font-family: Arial, sans-serif;
+      background: #eef4f8;
+      color: #233746;
+    }
+
+    .contenedor {
+      max-width: 950px;
+      margin: auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 25px;
+    }
+
+    header h1 {
+      color: #176b87;
+      margin-bottom: 5px;
+    }
+
+    .tarjeta {
+      background: white;
+      padding: 22px;
+      border-radius: 14px;
+      box-shadow: 0 3px 12px #0000000d;
+      margin-bottom: 20px;
+    }
+
+    .selector {
+      text-align: center;
+    }
+
+    select {
+      width: 100%;
+      max-width: 400px;
+      padding: 13px;
+      border: 1px solid #b8cbd5;
+      border-radius: 8px;
+      font-size: 16px;
+      background: white;
+      color: #233746;
+    }
+
+    .temperatura {
+      text-align: center;
+    }
+
+    .temperatura strong {
+      display: block;
+      font-size: 48px;
+      color: #176b87;
+      margin: 10px;
+    }
+
+    .columnas {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 15px;
+    }
+
+    .hora {
+      text-align: center;
+    }
+
+    .hora h3 {
+      color: #176b87;
+    }
+
+    .dato {
+      margin: 12px 0;
+      font-size: 15px;
+    }
+
+    .recomendacion {
+      background: #eaf5f7;
+      border-radius: 10px;
+      padding: 15px;
+      line-height: 1.6;
+    }
+
+    button {
+      display: block;
+      margin: 20px auto;
+      padding: 13px 25px;
+      border: none;
+      border-radius: 8px;
+      background: #176b87;
+      color: white;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #10536b;
+    }
+
+    .boton-gps {
+      background: #23845b;
+    }
+
+    .boton-gps:hover {
+      background: #176b48;
+    }
+
+    .nota {
+      text-align: center;
+      color: #687984;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    footer {
+      margin-top: 35px;
+      padding: 20px 10px;
+      border-top: 1px solid #d3e0e7;
+      text-align: center;
+      color: #687984;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    footer strong {
+      display: block;
+      color: #176b87;
+      font-size: 16px;
+      letter-spacing: 1px;
+    }
+
+    @media (max-width: 650px) {
+      body {
+        padding: 15px;
+      }
+
+      .columnas {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2563eb">
+</head>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker
+      .register("./sw.js")
+      .then((registration) => {
+        console.log(
+          "AlertaClima: Service Worker registrado",
+          registration.scope
+        );
+      })
+      .catch((error) => {
+        console.error(
+          "Error registrando Service Worker:",
+          error
+        );
+      });
+  });
+}
+</script>
+
+
+<body>
+
+<div class="contenedor">
+
+  <header>
+    <h1>🌤️ AlertaClima</h1>
+    <p>Información meteorológica de Bogotá</p>
+  </header>
+
+  <section class="tarjeta selector">
+    <h2>📍 Selecciona tu localidad</h2>
+
+    <select id="localidad" onchange="seleccionarLocalidad()">
+      <option value="centro">Bogotá centro</option>
+      <option value="chapinero">Chapinero</option>
+      <option value="usaquen">Usaquén</option>
+      <option value="kennedy">Kennedy</option>
+      <option value="engativa">Engativá</option>
+      <option value="suba">Suba</option>
+    </select>
+
+    <p id="zonaSeleccionada">Bogotá centro</p>
+
+    <button class="boton-gps" onclick="usarMiUbicacion()">
+      📍 Usar mi ubicación
+    </button>
+
+    <p class="nota" id="estadoGPS">
+      También puedes consultar el clima de tu ubicación actual.
+    </p>
+  </section>
+
+  <section class="tarjeta temperatura">
+    <h2>Temperatura actual estimada</h2>
+    <strong id="temperatura">-- °C</strong>
+    <p id="horaActual">Consultando información...</p>
+  </section>
+
+  <h2>Pronóstico para las próximas horas</h2>
+
+  <div class="columnas" id="pronosticos">
+    <div class="tarjeta">Consultando pronóstico...</div>
+  </div>
+
+  <section class="tarjeta">
+    <h2>💡 Recomendación AlertaClima</h2>
+    <div class="recomendacion" id="recomendacion">
+      Esperando información meteorológica...
+    </div>
+  </section>
+
+  <button onclick="consultarClima()">
+    Actualizar información
+  </button>
+
+  <p class="nota" id="actualizacion"></p>
+
+  <p class="nota">
+    Los datos corresponden a puntos geográficos de referencia.
+    Las condiciones pueden variar dentro de cada localidad.
+    Los pronósticos son estimaciones meteorológicas.
+  </p>
+
+  <p class="nota">
+    La ubicación GPS requiere autorización del usuario.
+    Las coordenadas se utilizan para consultar el servicio meteorológico.
+  </p>
+
+  <footer>
+    Proyecto en desarrollo de
+    <strong>KEYWORDS LAB</strong>
+    Tecnología e información para tomar mejores decisiones.
+  </footer>
+
+</div>
+
+<script>
+
+const localidades = {
+
+  centro: {
+    nombre: "Bogotá centro",
+    latitud: 4.7110,
+    longitud: -74.0721
+  },
+
+  chapinero: {
+    nombre: "Chapinero",
+    latitud: 4.64243,
+    longitud: -74.08397
+  },
+
+  usaquen: {
+    nombre: "Usaquén",
+    latitud: 4.71035,
+    longitud: -74.03042
+  },
+
+  kennedy: {
+    nombre: "Kennedy",
+    latitud: 4.62505,
+    longitud: -74.16133
+  },
+
+  engativa: {
+    nombre: "Engativá",
+    latitud: 4.69070,
+    longitud: -74.08248
+  },
+
+  suba: {
+    nombre: "Suba",
+    latitud: 4.76125,
+    longitud: -74.09346
+  }
+
+};
+
+
+// Umbrales de AlertaClima.
+const UMBRAL_TEMPERATURA = 22;
+const UMBRAL_UV = 3;
+const UMBRAL_LLUVIA = 60;
+
+
+// Ubicación que se está consultando.
+let ubicacionActual = localidades.centro;
+
+
+// Cambio manual de localidad.
+function seleccionarLocalidad() {
+
+  const codigo = document.getElementById("localidad").value;
+
+  ubicacionActual = localidades[codigo];
+
+  document.getElementById("estadoGPS").textContent =
+    "Consulta mediante selección manual.";
+
+  consultarClima();
+
+}
+
+
+// Obtener ubicación GPS.
+function usarMiUbicacion() {
+
+  const estadoGPS = document.getElementById("estadoGPS");
+
+  if (!navigator.geolocation) {
+
+    estadoGPS.textContent =
+      "Este navegador no permite obtener la ubicación GPS.";
+
+    return;
+
+  }
+
+  estadoGPS.textContent =
+    "Esperando autorización para consultar tu ubicación...";
+
+  navigator.geolocation.getCurrentPosition(
+
+    function(posicion) {
+
+      ubicacionActual = {
+        nombre: "Mi ubicación",
+        latitud: posicion.coords.latitude,
+        longitud: posicion.coords.longitude
+      };
+
+      estadoGPS.textContent =
+        "Ubicación obtenida correctamente.";
+
+      consultarClima();
+
+    },
+
+    function(error) {
+
+      if (error.code === 1) {
+        estadoGPS.textContent =
+          "No autorizaste el acceso a tu ubicación.";
+      } else if (error.code === 2) {
+        estadoGPS.textContent =
+          "No fue posible determinar tu ubicación.";
+      } else if (error.code === 3) {
+        estadoGPS.textContent =
+          "La consulta de ubicación tardó demasiado. Intenta nuevamente.";
+      } else {
+        estadoGPS.textContent =
+          "Ocurrió un error al consultar la ubicación.";
+      }
+
+    },
+
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 60000
+    }
+
+  );
+
+}
+
+
+// Consultar el clima.
+async function consultarClima() {
+
+  const localidad = ubicacionActual;
+
+  const pronosticos = document.getElementById("pronosticos");
+  const recomendacion = document.getElementById("recomendacion");
+
+  document.getElementById("zonaSeleccionada").textContent =
+    "Consultando: " + localidad.nombre;
+
+  pronosticos.innerHTML = "Actualizando información...";
+  recomendacion.textContent = "Consultando recomendaciones...";
+
+  try {
+
+    const url =
+      "https://api.open-meteo.com/v1/forecast" +
+      "?latitude=" + localidad.latitud +
+      "&longitude=" + localidad.longitud +
+      "&current=temperature_2m" +
+      "&hourly=temperature_2m,uv_index,precipitation_probability,precipitation,cloud_cover" +
+      "&timezone=America%2FBogota&forecast_days=2";
+
+    const respuesta = await fetch(url);
+
+    if (!respuesta.ok) {
+      throw new Error("Error consultando el servicio meteorológico.");
+    }
+
+    const datos = await respuesta.json();
+
+    const temperatura = datos.current.temperature_2m;
+    const unidad = datos.current_units.temperature_2m;
+
+    document.getElementById("temperatura").textContent =
+      temperatura + " " + unidad;
+
+    document.getElementById("horaActual").textContent =
+      "Dato disponible: " +
+      datos.current.time.replace("T", " ");
+
+    const horas = datos.hourly.time;
+
+    const indice = horas.findIndex(
+      hora => hora > datos.current.time
+    );
+
+    if (indice === -1 || horas.length < indice + 3) {
+      throw new Error("No hay suficientes horas de pronóstico.");
+    }
+
+    let html = "";
+
+    let uvMaximo = 0;
+    let lluviaMaxima = 0;
+    let temperaturaMaxima = -Infinity;
+
+    for (let i = indice; i < indice + 3; i++) {
+
+      const hora = horas[i];
+
+      const temp = datos.hourly.temperature_2m[i];
+      const uv = datos.hourly.uv_index[i];
+      const lluvia = datos.hourly.precipitation_probability[i];
+      const precipitacion = datos.hourly.precipitation[i];
+      const nubosidad = datos.hourly.cloud_cover[i];
+
+      const horaVisible = hora.substring(11, 16);
+
+      if (temp !== null && temp !== undefined) {
+        temperaturaMaxima = Math.max(temperaturaMaxima, temp);
+      }
+
+      if (uv !== null && uv !== undefined) {
+        uvMaximo = Math.max(uvMaximo, uv);
+      }
+
+      if (lluvia !== null && lluvia !== undefined) {
+        lluviaMaxima = Math.max(lluviaMaxima, lluvia);
+      }
+
+      html += `
+        <div class="tarjeta hora">
+          <h3>${horaVisible}</h3>
+
+          <p><strong>🌡️ ${temp ?? "--"} °C</strong></p>
+
+          <p class="dato">
+            🌧️ Probabilidad de lluvia: ${lluvia ?? "--"}%
+          </p>
+
+          <p class="dato">
+            💧 Precipitación estimada: ${precipitacion ?? "--"} mm
+          </p>
+
+          <p class="dato">
+            ☁️ Nubosidad: ${nubosidad ?? "--"}%
+          </p>
+
+          <p class="dato">
+            ☀️ Índice UV: ${uv ?? "--"}
+          </p>
+        </div>
+      `;
+
+    }
+
+    pronosticos.innerHTML = html;
+
+    let mensajes = [];
+
+    if (lluviaMaxima >= UMBRAL_LLUVIA) {
+      mensajes.push(
+        "🌧️ Hay una probabilidad importante de lluvia en las próximas horas. Considera llevar paraguas. Recuerda que probabilidad de lluvia no significa lluvia segura ni indica por sí sola su intensidad."
+      );
+    }
+
+    if (uvMaximo >= UMBRAL_UV) {
+      mensajes.push(
+        "☀️ El índice UV puede alcanzar niveles que requieren protección. Usa protector solar de amplio espectro SPF 30 o superior, busca sombra y considera sombrero y ropa protectora."
+      );
+    }
+
+    if (temperaturaMaxima >= UMBRAL_TEMPERATURA) {
+      mensajes.push(
+        "🌡️ Se esperan temperaturas de 22 °C o más. Recuerda hidratarte durante el día, especialmente si permaneces al aire libre."
+      );
+    }
+
+    if (mensajes.length === 0) {
+      mensajes.push(
+        "👍 No se activaron alertas con los umbrales configurados. Mantente atento a los cambios del tiempo."
+      );
+    }
+
+    recomendacion.innerHTML = mensajes.join("<br><br>");
+
+    document.getElementById("zonaSeleccionada").textContent =
+      "Ubicación consultada: " + localidad.nombre;
+
+    document.getElementById("actualizacion").textContent =
+      "Consulta realizada: " +
+      new Date().toLocaleString("es-CO");
+
+  } catch (error) {
+
+    pronosticos.innerHTML =
+      "No fue posible consultar el pronóstico. Intenta nuevamente.";
+
+    recomendacion.textContent =
+      "Comprueba tu conexión a internet e inténtalo de nuevo.";
+
+    console.error(error);
+
+  }
+
+}
+
+
+// Consulta inicial.
+consultarClima();
+
+</script>
+
+</body>
+</html>
