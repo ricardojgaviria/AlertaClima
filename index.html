@@ -618,8 +618,7 @@ async function activarNotificaciones() {
 
     localStorage.setItem("alertaclima_fcm_token", token);
 
-    estado.textContent =
-      "¡Notificaciones conectadas correctamente con Firebase!";
+      estado.textContent = "Token FCM del dispositivo: " + token;
 
     boton.textContent = "Notificaciones activadas";
 
