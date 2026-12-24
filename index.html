@@ -229,11 +229,17 @@ if ("serviceWorker" in navigator) {
     </div>
   </section>
 
-  <button onclick="consultarClima()">
-    Actualizar información
-  </button>
+<button onclick="consultarClima()">
+  Actualizar información
+</button>
 
-  <p class="nota" id="actualizacion"></p>
+<button id="activarNotificaciones" onclick="activarNotificaciones()">
+  Activar notificaciones
+</button>
+
+<p class="nota" id="estadoNotificaciones"></p>
+
+<p class="nota" id="actualizacion"></p>
 
   <p class="nota">
     Los datos corresponden a puntos geográficos de referencia.
@@ -542,6 +548,89 @@ async function consultarClima() {
 
   }
 
+}
+
+async function activarNotificaciones() {
+
+  const estado = document.getElementById("estadoNotificaciones");
+  const boton = document.getElementById("activarNotificaciones");
+
+  try {
+
+    if (!("Notification" in window)) {
+      estado.textContent = "Este navegador no admite notificaciones.";
+      return;
+    }
+
+    if (!("serviceWorker" in navigator)) {
+      estado.textContent = "Este navegador no admite Service Workers.";
+      return;
+    }
+
+    if (Notification.permission === "denied") {
+      estado.textContent = "Las notificaciones están bloqueadas en el navegador.";
+      return;
+    }
+
+    if (Notification.permission !== "granted") {
+      const permiso = await Notification.requestPermission();
+
+      if (permiso !== "granted") {
+        estado.textContent = "No se concedió permiso para las notificaciones.";
+        return;
+      }
+    }
+
+    estado.textContent = "Conectando con Firebase...";
+
+    const { initializeApp, getApp, getApps } =
+      await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js");
+
+    const { getMessaging, getToken } =
+      await import("https://www.gstatic.com/firebasejs/13.5.1/firebase-messaging.js");
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDG7U5aOgUBPpyJX3r_BCYv3VqXUVPc3Iw",
+      authDomain: "alertaclima-92713.firebaseapp.com",
+      projectId: "alertaclima-92713",
+      storageBucket: "alertaclima-92713.firebasestorage.app",
+      messagingSenderId: "588543142567",
+      appId: "1:588543142567:web:be1c9607db727304e94982"
+    };
+
+    const app = getApps().length
+      ? getApp()
+      : initializeApp(firebaseConfig);
+
+    const messaging = getMessaging(app);
+
+    const registro = await navigator.serviceWorker.ready;
+
+    const token = await getToken(messaging, {
+      vapidKey: "BExvLVtj2pq54kgeZ_yxN0KSwZQcZSaBSgFA0p235wtR8G9qNrrS5xkWh6vFM5zn3twodPe3GA51WdFxrYyabxA",
+      serviceWorkerRegistration: registro
+    });
+
+    if (!token) {
+      estado.textContent = "No se pudo obtener el registro de notificaciones.";
+      return;
+    }
+
+    localStorage.setItem("alertaclima_fcm_token", token);
+
+    estado.textContent =
+      "¡Notificaciones conectadas correctamente con Firebase!";
+
+    boton.textContent = "Notificaciones activadas";
+
+  } catch (error) {
+
+    console.error("Error conectando Firebase:", error);
+
+    estado.textContent =
+      "No se pudo conectar con Firebase. Revisa la consola de errores.";
+
+  }
 }
 
 
