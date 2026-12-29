@@ -237,6 +237,8 @@ if ("serviceWorker" in navigator) {
   Activar notificaciones
 </button>
 
+<div id="turnstile-container"></div>
+
 <p class="nota" id="estadoNotificaciones"></p>
 
 <p class="nota" id="actualizacion"></p>
@@ -259,9 +261,41 @@ if ("serviceWorker" in navigator) {
   </footer>
 
 </div>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" defer></script>
 
 <script>
 
+let tokenTurnstile = null;
+let widgetTurnstile = null;
+
+function cargarTurnstile() {
+  if (!window.turnstile) {
+    console.log("Turnstile todavía está cargando.");
+    return;
+  }
+
+  if (widgetTurnstile !== null) {
+    return;
+  }
+
+  widgetTurnstile = window.turnstile.render(
+    "#turnstile-container",
+    {
+      sitekey: "0x4AAAAAAHGhjRlPCpkEvEBc",
+      callback: function(token) {
+        tokenTurnstile = token;
+        console.log("Verificación Turnstile completada.");
+      },
+      "expired-callback": function() {
+        tokenTurnstile = null;
+      },
+      "error-callback": function() {
+        tokenTurnstile = null;
+        console.error("Error en la verificación Turnstile.");
+      }
+    }
+  );
+}
 const localidades = {
 
   centro: {
@@ -304,7 +338,7 @@ const localidades = {
 
 
 // Umbrales de AlertaClima.
-const UMBRAL_TEMPERATURA = 22;
+const UMBRAL_TEMPERATURA = 20;
 const UMBRAL_UV = 3;
 const UMBRAL_LLUVIA = 60;
 
@@ -633,6 +667,9 @@ async function activarNotificaciones() {
   }
 }
 
+window.addEventListener("load", () => {
+  cargarTurnstile();
+});
 
 // Consulta inicial.
 consultarClima();
