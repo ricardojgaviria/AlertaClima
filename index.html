@@ -650,12 +650,60 @@ async function activarNotificaciones() {
       return;
     }
 
-    localStorage.setItem("alertaclima_fcm_token", token);
+   
+if (!tokenTurnstile) {
+  estado.textContent =
+    "Completa primero la verificación de Cloudflare.";
+  return;
+}
 
-     estado.textContent =
-  "¡Notificaciones conectadas correctamente con Firebase!";
+estado.textContent = "Registrando dispositivo en Cloudflare...";
 
-    boton.textContent = "Notificaciones activadas";
+try {
+  const respuesta = await fetch(
+    "https://alertaclima-api.keywordslabprojects.workers.dev/registrar",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        token: token,
+        turnstileToken: tokenTurnstile
+      })
+    }
+  );
+
+  const resultado = await respuesta.json();
+
+  if (!respuesta.ok || resultado.estado !== "EXITO") {
+    throw new Error(
+      resultado.error || "No se pudo registrar el dispositivo."
+    );
+  }
+
+  localStorage.setItem("alertaclima_fcm_token", token);
+
+  estado.textContent =
+    "¡Notificaciones conectadas y dispositivo registrado correctamente!";
+
+  boton.textContent = "Notificaciones activadas";
+
+  tokenTurnstile = null;
+  window.turnstile.reset(widgetTurnstile);
+
+} catch (error) {
+  console.error("Error registrando dispositivo:", error);
+
+  estado.textContent =
+    "Firebase está conectado, pero no se pudo registrar el dispositivo en Cloudflare. Intenta nuevamente.";
+
+  tokenTurnstile = null;
+
+  if (window.turnstile && widgetTurnstile !== null) {
+    window.turnstile.reset(widgetTurnstile);
+  }
+}
 
   } catch (error) {
 
