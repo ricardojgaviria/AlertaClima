@@ -345,6 +345,7 @@ const UMBRAL_LLUVIA = 60;
 
 // Ubicación que se está consultando.
 let ubicacionActual = localidades.centro;
+let ubicacionEsGPS = false;
 
 
 // Cambio manual de localidad.
@@ -353,6 +354,7 @@ function seleccionarLocalidad() {
   const codigo = document.getElementById("localidad").value;
 
   ubicacionActual = localidades[codigo];
+  ubicacionEsGPS = false;
 
   document.getElementById("estadoGPS").textContent =
     "Consulta mediante selección manual.";
@@ -388,6 +390,7 @@ function usarMiUbicacion() {
         latitud: posicion.coords.latitude,
         longitud: posicion.coords.longitude
       };
+      ubicacionEsGPS = true;
 
       estadoGPS.textContent =
         "Ubicación obtenida correctamente.";
@@ -588,6 +591,11 @@ async function activarNotificaciones() {
 
   const estado = document.getElementById("estadoNotificaciones");
   const boton = document.getElementById("activarNotificaciones");
+  if (ubicacionEsGPS) {
+  estado.textContent =
+    "Para recibir alertas automáticas, selecciona primero una de las seis localidades. Puedes seguir usando GPS para consultar el clima.";
+  return;
+}
 
   try {
 
@@ -660,6 +668,12 @@ if (!tokenTurnstile) {
 estado.textContent = "Registrando dispositivo en Cloudflare...";
 
 try {
+
+  console.log(
+    "Localidad enviada:",
+    document.getElementById("localidad").value
+  );
+
   const respuesta = await fetch(
     "https://alertaclima-api.keywordslabprojects.workers.dev/registrar",
     {
@@ -669,7 +683,8 @@ try {
       },
       body: JSON.stringify({
         token: token,
-        turnstileToken: tokenTurnstile
+        turnstileToken: tokenTurnstile,
+        localidad: document.getElementById("localidad").value
       })
     }
   );
